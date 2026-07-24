@@ -1,0 +1,20 @@
+{
+  "name": "email-sender-service",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon --watch src/server.js",
+    "check": "node --check src/server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "In-memory scheduled job email sender",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0",
+    "node-cron": "^4.0.7",
+    "nodemailer": "^6.9.16"
+  }
+}
