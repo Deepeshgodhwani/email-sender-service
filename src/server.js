@@ -5,7 +5,7 @@ const { config, isSmtpConfigured } = require('./config/env');
 const { createMongoCollection } = require('./config/mongo');
 const { MongoJobRepository } = require('./repositories/jobRepository');
 const { EmailService } = require('./services/emailService');
-const { scheduleDailyReminders } = require('./services/schedulerService');
+// const { scheduleDailyReminders } = require('./services/schedulerService');
 
 async function start() {
   const { client, collection } = await createMongoCollection(config.mongo);
@@ -13,7 +13,8 @@ async function start() {
   const emailService = new EmailService({ smtp: config.smtp, isConfigured: isSmtpConfigured });
   const app = createApp({ jobRepository, emailService, isSmtpConfigured, corsOrigin: config.corsOrigin });
 
-  scheduleDailyReminders({ jobRepository, emailService, timezone: config.timezone });
+  // Automatic daily sends are disabled. Use POST /api/jobs/send-active for manual delivery.
+  // scheduleDailyReminders({ jobRepository, emailService, timezone: config.timezone });
   const server = app.listen(config.port, () => {
     console.log(`Email sender service listening on port ${config.port} (${config.timezone})`);
   });

@@ -24,6 +24,11 @@ class MongoJobRepository {
     return jobs.map((job) => this.toResponse(job));
   }
 
+  async findActive() {
+    const jobs = await this.collection.find({ isActive: { $ne: false } }).sort({ createdAt: -1 }).toArray();
+    return jobs.map((job) => this.toResponse(job));
+  }
+
   async findById(id) {
     const objectId = this.toObjectId(id);
     if (!objectId) return null;

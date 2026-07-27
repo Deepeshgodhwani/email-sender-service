@@ -1,6 +1,6 @@
 # Email Sender Service
 
-Express API that stores job-email reminders in MongoDB and sends one email per job every day at 10:00 AM.
+Express API that stores job-email reminders in MongoDB. Automatic cron delivery is disabled; trigger active recipients manually through the API or dashboard.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ Set the MongoDB URI and SMTP values in `.env`. MongoDB is required for startup. 
 
 ## API
 
-`companyName`, `recruiterName`, and `isRemote` are optional. `email` and `role` are required. Send `isRemote: true` to omit "Open to relocate" from the subject.
+`companyName`, `recruiterName`, `isRemote`, and `isActive` are optional. `email` and `role` are required. `isActive` defaults to `true`; inactive recipients are excluded from the manual active-recipient sender.
 
 ```http
 POST /api/jobs
@@ -25,7 +25,8 @@ Content-Type: application/json
   "role": "Backend Engineer",
   "companyName": "Acme",
   "recruiterName": "Anisha",
-  "isRemote": false
+  "isRemote": false,
+  "isActive": true
 }
 ```
 
@@ -34,6 +35,7 @@ Content-Type: application/json
 | `POST` | `/api/jobs` | Create a job reminder |
 | `POST` | `/api/jobs/bulk` | Create multiple reminders |
 | `POST` | `/api/jobs/send-now` | Send one reminder immediately without storing it |
+| `GET` | `/api/jobs/send-active` | Send emails to every active saved recipient; no request body |
 | `GET` | `/api/jobs` | List job reminders |
 | `GET` | `/api/jobs/:id` | Get one reminder |
 | `PUT` | `/api/jobs/:id` | Replace a reminder (send `email`, `role`, optional `companyName`) |
@@ -44,7 +46,7 @@ Content-Type: application/json
 
 Create a Render Web Service with build command `npm install` and start command `npm start`. Add the variables from `.env.example` in Render's environment settings. Set `TIMEZONE=Asia/Kolkata` for 10:00 AM India time.
 
-Keep one web instance because each instance runs its own scheduler. For multi-instance deployments, run the scheduler as a single dedicated worker or use a queue to avoid duplicate sends.
+For multi-instance deployments, use a queue or a single worker for any future automated sending to avoid duplicate emails.
 
 ### Bulk create
 

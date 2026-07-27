@@ -20,6 +20,9 @@ function validateJob(input) {
   if (input.isRemote !== undefined && typeof input.isRemote !== 'boolean') {
     errors.push('isRemote must be a boolean');
   }
+  if (input.isActive !== undefined && typeof input.isActive !== 'boolean') {
+    errors.push('isActive must be a boolean');
+  }
 
   return {
     errors,
@@ -29,6 +32,7 @@ function validateJob(input) {
       companyName: companyName || undefined,
       recruiterName: recruiterName || undefined,
       isRemote: input.isRemote === true,
+      isActive: input.isActive !== false,
     },
   };
 }
@@ -77,6 +81,15 @@ function createJobRouter({ jobRepository, emailService }) {
       if (error.message === 'SMTP is not configured') {
         return res.status(503).json({ error: error.message });
       }
+      return next(error);
+    }
+  });
+
+  router.get('/send-active', async (req, res, next) => {
+    try {
+      const result = await emailService.sendDailyReminders(await jobRepository.findActive());
+      return res.status(202).json({ message: 'Active recipient email run complete', ...result });
+    } catch (error) {
       return next(error);
     }
   });
