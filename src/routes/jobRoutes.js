@@ -23,6 +23,9 @@ function validateJob(input) {
   if (input.isActive !== undefined && typeof input.isActive !== 'boolean') {
     errors.push('isActive must be a boolean');
   }
+  if (input.resumeType !== undefined && !['frontend', 'fullStack'].includes(input.resumeType)) {
+    errors.push('resumeType must be frontend or fullStack');
+  }
 
   return {
     errors,
@@ -33,6 +36,7 @@ function validateJob(input) {
       recruiterName: recruiterName || undefined,
       isRemote: input.isRemote === true,
       isActive: input.isActive !== false,
+      resumeType: input.resumeType,
     },
   };
 }
@@ -76,6 +80,7 @@ function createJobRouter({ jobRepository, emailService }) {
 
     try {
       await emailService.sendJobReminder(value);
+      if (req.body.id) await jobRepository.recordEmailSent(req.body.id);
       return res.status(202).json({ message: 'Email accepted for delivery' });
     } catch (error) {
       if (error.message === 'SMTP is not configured') {
@@ -85,10 +90,34 @@ function createJobRouter({ jobRepository, emailService }) {
     }
   });
 
-  router.get('/send-active', async (req, res, next) => {
+  const sendActiveRecipients = async (req, res, next) => {
     try {
-      const result = await emailService.sendDailyReminders(await jobRepository.findActive());
-      return res.status(202).json({ message: 'Active recipient email run complete', ...result });
+      const jobs = await jobRepository.findActive();
+      void emailService.sendDailyReminders(
+        jobs,
+        (job) => jobRepository.recordEmailSent(job.id),
+      )
+        .then((result) => console.log(`[email] background batch finished sent=${result.sent} failed=${result.failed}`))
+        .catch((error) => console.error(`[email] background batch failed error=${error.message}`));
+
+      return res.status(202).json({ message: 'Active recipient email run started', recipients: jobs.length });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  router.route('/send-active').get(sendActiveRecipients).post(sendActiveRecipients);
+
+  router.patch('/status', async (req, res, next) => {
+    const { ids, isActive } = req.body || {};
+    if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => typeof id === 'string')) {
+      return res.status(400).json({ errors: ['ids must be a non-empty array of job IDs'] });
+    }
+    if (typeof isActive !== 'boolean') return res.status(400).json({ errors: ['isActive must be a boolean'] });
+
+    try {
+      const updated = await jobRepository.updateStatus(ids, isActive);
+      return res.json({ updated, isActive });
     } catch (error) {
       return next(error);
     }

@@ -47,6 +47,27 @@ class MongoJobRepository {
     return result ? this.toResponse(result) : null;
   }
 
+  async updateStatus(ids, isActive) {
+    const objectIds = ids.map((id) => this.toObjectId(id)).filter(Boolean);
+    if (objectIds.length === 0) return 0;
+    const { modifiedCount } = await this.collection.updateMany(
+      { _id: { $in: objectIds } },
+      { $set: { isActive, updatedAt: new Date() } },
+    );
+    return modifiedCount;
+  }
+
+  async recordEmailSent(id) {
+    const objectId = this.toObjectId(id);
+    if (!objectId) return null;
+    const result = await this.collection.findOneAndUpdate(
+      { _id: objectId },
+      { $set: { lastEmailSentAt: new Date(), updatedAt: new Date() }, $inc: { emailSentCount: 1 } },
+      { returnDocument: 'after' },
+    );
+    return result ? this.toResponse(result) : null;
+  }
+
   async delete(id) {
     const objectId = this.toObjectId(id);
     if (!objectId) return false;

@@ -14,7 +14,7 @@ Set the MongoDB URI and SMTP values in `.env`. MongoDB is required for startup. 
 
 ## API
 
-`companyName`, `recruiterName`, `isRemote`, and `isActive` are optional. `email` and `role` are required. `isActive` defaults to `true`; inactive recipients are excluded from the manual active-recipient sender.
+`companyName`, `recruiterName`, `isRemote`, and `isActive` are optional. `email` and `role` are required. `isActive` defaults to `true`; inactive recipients are excluded from the manual active-recipient sender. Set `resumeType` to `frontend` or `fullStack` to explicitly choose the attachment and email profile, independent of position.
 
 ```http
 POST /api/jobs
@@ -26,7 +26,8 @@ Content-Type: application/json
   "companyName": "Acme",
   "recruiterName": "Anisha",
   "isRemote": false,
-  "isActive": true
+  "isActive": true,
+  "resumeType": "frontend"
 }
 ```
 
@@ -35,7 +36,8 @@ Content-Type: application/json
 | `POST` | `/api/jobs` | Create a job reminder |
 | `POST` | `/api/jobs/bulk` | Create multiple reminders |
 | `POST` | `/api/jobs/send-now` | Send one reminder immediately without storing it |
-| `GET` | `/api/jobs/send-active` | Send emails to every active saved recipient; no request body |
+| `GET` | `/api/jobs/send-active` | Start background delivery to every active saved recipient; no request body |
+| `PATCH` | `/api/jobs/status` | Bulk update active status with `{ "ids": [...], "isActive": true }` |
 | `GET` | `/api/jobs` | List job reminders |
 | `GET` | `/api/jobs/:id` | Get one reminder |
 | `PUT` | `/api/jobs/:id` | Replace a reminder (send `email`, `role`, optional `companyName`) |

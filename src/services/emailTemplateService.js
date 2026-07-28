@@ -63,7 +63,8 @@ function createFullStackEmail(job, greeting, company) {
 function buildJobApplicationEmail(job) {
   const greeting = job.recruiterName ? `Hi ${escapeHtml(job.recruiterName)},` : 'Hi,';
   const company = job.companyName ? ` at ${escapeHtml(job.companyName)}` : '';
-  return isFrontendRole(job.role)
+  const resumeType = job.resumeType || (isFrontendRole(job.role) ? 'frontend' : 'fullStack');
+  return resumeType === 'frontend'
     ? createFrontendEmail(job, greeting, company)
     : createFullStackEmail(job, greeting, company);
 }

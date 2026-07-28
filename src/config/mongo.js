@@ -8,6 +8,7 @@ async function createMongoCollection({ uri, dbName }) {
   const collection = client.db(dbName).collection('jobs');
   await collection.createIndex({ createdAt: -1 });
   await collection.createIndex({ isActive: 1, createdAt: -1 });
+  await collection.createIndex({ isActive: 1, lastEmailSentAt: -1 });
   return { client, collection };
 }
 

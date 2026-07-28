@@ -41,14 +41,18 @@ class EmailService {
     }
   }
 
-  async sendDailyReminders(jobs) {
+  async sendDailyReminders(jobs, onSent) {
     if (!this.isConfigured()) {
       console.warn('Daily email run skipped: SMTP environment variables are not configured.');
       return { sent: 0, failed: 0, skipped: jobs.length };
     }
 
     console.log(`[email] batch started recipients=${jobs.length}`);
-    const results = await Promise.allSettled(jobs.map((job) => this.sendJobReminder(job)));
+    const results = await Promise.allSettled(jobs.map(async (job) => {
+      const result = await this.sendJobReminder(job);
+      if (onSent) await onSent(job);
+      return result;
+    }));
     const failed = results.filter((result) => result.status === 'rejected');
     const summary = { sent: results.length - failed.length, failed: failed.length, skipped: 0 };
     console.log(`[email] batch complete sent=${summary.sent} failed=${summary.failed} skipped=${summary.skipped}`);
