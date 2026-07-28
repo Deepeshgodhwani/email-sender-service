@@ -1,0 +1,55 @@
+name: Send Active Emails
+
+on:
+  schedule:
+    # 04:30 UTC = 10:00 AM IST, Monday-Friday.
+    - cron: "30 4 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: send-active-emails
+  cancel-in-progress: false
+
+jobs:
+  call-render-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SERVICE_URL: https://email-sender-service-cykp.onrender.com
+
+    steps:
+      - name: Wait for the service and MongoDB
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 600))
+
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            status=$(curl --silent --show-error --output /tmp/health.json --write-out "%{http_code}" --max-time 30 "$SERVICE_URL/health" || true)
+
+            if [ "$status" = "200" ] && grep --quiet '"status":"ok"' /tmp/health.json; then
+              echo "Service and MongoDB are ready."
+              exit 0
+            fi
+
+            echo "Waiting for readiness (HTTP ${status:-no response})..."
+            sleep 10
+          done
+
+          echo "Service did not become ready within 10 minutes."
+          exit 1
+
+      - name: Start active-recipient email batch
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl \
+            --fail-with-body \
+            --show-error \
+            --silent \
+            --max-time 60 \
+            --header "Cache-Control: no-cache" \
+            "$SERVICE_URL/api/jobs/send-active?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
