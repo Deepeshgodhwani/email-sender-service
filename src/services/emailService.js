@@ -2,9 +2,10 @@ const nodemailer = require('nodemailer');
 const { buildJobApplicationEmail } = require('./emailTemplateService');
 
 class EmailService {
-  constructor({ smtp, isConfigured }) {
+  constructor({ smtp, isConfigured, sendIntervalMs = 500 }) {
     this.smtp = smtp;
     this.isConfigured = isConfigured;
+    this.sendIntervalMs = sendIntervalMs;
     this.transporter = null;
   }
 
@@ -47,14 +48,23 @@ class EmailService {
       return { sent: 0, failed: 0, skipped: jobs.length };
     }
 
-    console.log(`[email] batch started recipients=${jobs.length}`);
-    const results = await Promise.allSettled(jobs.map(async (job) => {
-      const result = await this.sendJobReminder(job);
-      if (onSent) await onSent(job);
-      return result;
-    }));
-    const failed = results.filter((result) => result.status === 'rejected');
-    const summary = { sent: results.length - failed.length, failed: failed.length, skipped: 0 };
+    console.log(`[email] batch started recipients=${jobs.length} intervalMs=${this.sendIntervalMs}`);
+    const summary = { sent: 0, failed: 0, skipped: 0 };
+
+    for (const [index, job] of jobs.entries()) {
+      try {
+        await this.sendJobReminder(job);
+        if (onSent) await onSent(job);
+        summary.sent += 1;
+      } catch (error) {
+        summary.failed += 1;
+      }
+
+      if (index < jobs.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, this.sendIntervalMs));
+      }
+    }
+
     console.log(`[email] batch complete sent=${summary.sent} failed=${summary.failed} skipped=${summary.skipped}`);
     return summary;
   }

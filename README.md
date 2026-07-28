@@ -10,7 +10,9 @@ copy .env.example .env
 npm start
 ```
 
-Set the MongoDB URI and SMTP values in `.env`. MongoDB is required for startup. The service will start without SMTP configuration, but scheduled sends are skipped and logged until it is configured.
+Set the MongoDB URI and SMTP values in `.env`. The web server starts immediately; while MongoDB reconnects, `/health` reports `starting` and API requests return `503` until the database is ready.
+
+Batch sending is sequential with a 500 ms delay between recipients by default. Set `EMAIL_SEND_INTERVAL_MS` in the environment to match your SMTP provider's rate limit.
 
 ## API
 

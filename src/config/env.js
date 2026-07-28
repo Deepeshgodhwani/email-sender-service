@@ -3,6 +3,7 @@ const requiredSmtpKeys = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'E
 const config = {
   port: Number(process.env.PORT) || 3000,
   timezone: process.env.TIMEZONE || 'Asia/Kolkata',
+  emailSendIntervalMs: Number(process.env.EMAIL_SEND_INTERVAL_MS) || 500,
   corsOrigin: process.env.CORS_ORIGIN || '*',
   mongo: {
     uri: process.env.MONGODB_URI,

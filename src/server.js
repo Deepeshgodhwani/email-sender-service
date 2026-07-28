@@ -4,24 +4,55 @@ const { createApp } = require('./app');
 const { config, isSmtpConfigured } = require('./config/env');
 const { createMongoCollection } = require('./config/mongo');
 const { MongoJobRepository } = require('./repositories/jobRepository');
+const { DeferredJobRepository } = require('./repositories/deferredJobRepository');
 const { EmailService } = require('./services/emailService');
 // const { scheduleDailyReminders } = require('./services/schedulerService');
 
-async function start() {
-  const { client, collection } = await createMongoCollection(config.mongo);
-  const jobRepository = new MongoJobRepository(collection);
-  const emailService = new EmailService({ smtp: config.smtp, isConfigured: isSmtpConfigured });
-  const app = createApp({ jobRepository, emailService, isSmtpConfigured, corsOrigin: config.corsOrigin });
+const DATABASE_RETRY_DELAY_MS = 15000;
 
-  // Automatic daily sends are disabled. Use POST /api/jobs/send-active for manual delivery.
-  // scheduleDailyReminders({ jobRepository, emailService, timezone: config.timezone });
-  const server = app.listen(config.port, () => {
-    console.log(`Email sender service listening on port ${config.port} (${config.timezone})`);
+async function start() {
+  const jobRepository = new DeferredJobRepository();
+  const emailService = new EmailService({
+    smtp: config.smtp,
+    isConfigured: isSmtpConfigured,
+    sendIntervalMs: config.emailSendIntervalMs,
+  });
+  const app = createApp({
+    jobRepository,
+    emailService,
+    isSmtpConfigured,
+    isDatabaseReady: () => jobRepository.isReady(),
+    corsOrigin: config.corsOrigin,
   });
 
+  let client;
+  let retryTimer;
+  let isShuttingDown = false;
+
+  const connectDatabase = async () => {
+    try {
+      const connection = await createMongoCollection(config.mongo);
+      client = connection.client;
+      jobRepository.set(new MongoJobRepository(connection.collection));
+      console.log('MongoDB connected.');
+      // Automatic daily sends are disabled. Use GET /api/jobs/send-active for manual delivery.
+      // scheduleDailyReminders({ jobRepository, emailService, timezone: config.timezone });
+    } catch (error) {
+      console.error(`MongoDB connection failed: ${error.message}. Retrying in ${DATABASE_RETRY_DELAY_MS / 1000}s.`);
+      if (!isShuttingDown) retryTimer = setTimeout(connectDatabase, DATABASE_RETRY_DELAY_MS);
+    }
+  };
+
+  const server = app.listen(config.port, '0.0.0.0', () => {
+    console.log(`Email sender service listening on port ${config.port} (${config.timezone})`);
+  });
+  void connectDatabase();
+
   const shutdown = async () => {
+    isShuttingDown = true;
+    clearTimeout(retryTimer);
     server.close();
-    await client.close();
+    if (client) await client.close();
   };
   process.once('SIGTERM', shutdown);
   process.once('SIGINT', shutdown);
