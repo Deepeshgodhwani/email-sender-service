@@ -10,9 +10,13 @@ copy .env.example .env
 npm start
 ```
 
-Set the MongoDB URI and SMTP values in `.env`. The web server starts immediately; while MongoDB reconnects, `/health` reports `starting` and API requests return `503` until the database is ready.
+Set MongoDB and SMTP values in Render. The web server starts immediately; while MongoDB reconnects, `/health` reports `starting` and API requests return `503` until the database is ready.
 
 Batch sending is sequential with a 500 ms delay between recipients by default. Set `EMAIL_SEND_INTERVAL_MS` in the environment to match your SMTP provider's rate limit.
+
+## Scheduled Sending
+
+GitHub Actions runs `scripts/sendActiveEmails.js` at 10:00 AM IST on weekdays. Add `MONGODB_URI`, `MONGODB_DB`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` as GitHub Actions secrets. The workflow fetches active recipients directly from MongoDB, uses the included resume files, waits 500 ms between sends, records delivery counts, and fails if any email fails.
 
 ## API
 

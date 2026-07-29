@@ -29,11 +29,7 @@ class EmailService {
     console.log(`[email] sending recipient=${job.email} role="${job.role}"`);
     try {
       const email = buildJobApplicationEmail(job);
-      const result = await transporter.sendMail({
-        from: this.smtp.from,
-        to: job.email,
-        ...email,
-      });
+      const result = await transporter.sendMail({ from: this.smtp.from, to: job.email, ...email });
       console.log(`[email] sent recipient=${job.email} messageId=${result.messageId}`);
       return result;
     } catch (error) {
@@ -44,13 +40,12 @@ class EmailService {
 
   async sendDailyReminders(jobs, onSent) {
     if (!this.isConfigured()) {
-      console.warn('Daily email run skipped: SMTP environment variables are not configured.');
+      console.warn('Email batch skipped: SMTP environment variables are not configured.');
       return { sent: 0, failed: 0, skipped: jobs.length };
     }
 
     console.log(`[email] batch started recipients=${jobs.length} intervalMs=${this.sendIntervalMs}`);
     const summary = { sent: 0, failed: 0, skipped: 0 };
-
     for (const [index, job] of jobs.entries()) {
       try {
         await this.sendJobReminder(job);
@@ -59,10 +54,7 @@ class EmailService {
       } catch (error) {
         summary.failed += 1;
       }
-
-      if (index < jobs.length - 1) {
-        await new Promise((resolve) => setTimeout(resolve, this.sendIntervalMs));
-      }
+      if (index < jobs.length - 1) await new Promise((resolve) => setTimeout(resolve, this.sendIntervalMs));
     }
 
     console.log(`[email] batch complete sent=${summary.sent} failed=${summary.failed} skipped=${summary.skipped}`);
