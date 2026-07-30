@@ -1,9 +1,9 @@
 name: Send Active Emails
 
 on:
-  schedule:
-    # 04:30 UTC = 10:00 AM IST, Monday-Friday.
-     - cron: "*/5 * * * *"
+   schedule:
+    - cron: "*/5 * * * *"
+      timezone: "Asia/Kolkata"
   workflow_dispatch:
 
 permissions:
